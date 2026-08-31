@@ -1385,9 +1385,8 @@ namespace serialize
         cursor the previous field just advanced, which serializes the whole decode. When the packet
         layout is known at compile time, every field's byte offset, shift and mask is a constant:
         reads become independent constant-offset window loads the CPU executes in parallel, and
-        writes become ORs into a handful of registers with constant shifts. Measured on the
-        benchmark packet this is ~3x faster to read and ~7x faster to write than the stream path,
-        with byte-identical wire output.
+        writes become ORs into a handful of registers with constant shifts, with byte-identical
+        wire output.
 
         Conditional structure is supported and stays compile time: branch serializes a bool
         and then one of two field lists. The schema becomes a tree of fixed layouts — the remaining

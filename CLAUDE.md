@@ -101,10 +101,10 @@ Every design decision below was measured on Apple Silicon (interleaved
 best-of-5 runs, heap-buffered benchmark). Kept:
 
 - **Classic 64 bit scratch, qword flush writer.** A fully branchless
-  store-per-write writer was built first and lost everywhere: 3,400 vs 6,000
-  MB/s on the fixed-pattern benchmark, 12% behind on random widths — its
-  serial OR+shift scratch chain costs more than the well-predicted flush
-  branch. The flush writer was restored, generalized to 56 bit puts.
+  store-per-write writer was built first and lost everywhere, on fixed and
+  random width patterns alike — its serial OR+shift scratch chain costs more
+  than the well-predicted flush branch. The flush writer was restored,
+  generalized to 56 bit puts.
 - **`serialize_force_inline` on the bitpack hot core** (PutBits/GetBits,
   WriteBits*/ReadBits*, stream SerializeInteger*/SerializeBits*): the 64 bit
   paths exceed inline budgets, and an out-of-line call mid-decode spills
@@ -113,10 +113,10 @@ best-of-5 runs, heap-buffered benchmark). Kept:
   bytes (`SmallCopyMaxBytes`), bypassing the libc memcpy call: +20% stream
   write. The threshold is tuned only against 17-byte benchmark blobs.
 - **Compile time schemas.** Constant-offset generated code beats the stream
-  path by ~3x read / ~7x write on the benchmark packet (450 M packets/s
-  both directions), and 3.6x read with write parity on a small float-only
-  packet with an unpredictable 50/50 branch. The runtime bit cursor is the
-  stream path's fundamental cost: schemas delete it. Wire-identical output
+  path on both paths, and beats it on reads with write parity on a small
+  float-only packet with an unpredictable 50/50 branch. The runtime bit
+  cursor is the stream path's fundamental cost: schemas delete it.
+  Wire-identical output
   is pinned by test_schema/test_schema_object/test_schema_array/
   test_schema_dynamic (memcmp against macro twins, cross-reads both
   directions), and the zero-overhead codegen is pinned by the codegen_audit
@@ -167,8 +167,9 @@ Rejected, with measurements — do not re-propose without new evidence:
   `SerializeBits64`, cutting window loads from ~12 to ~7 per packet): +3%,
   within noise. L1 window loads are nearly free; not worth contorting
   serialize code.
-- PGO (Apple clang, instrumented profile of the benchmark itself): −15%
-  stream write. Measure before trusting PGO on this kind of code.
+- PGO (Apple clang, instrumented profile of the workload itself): a clear
+  regression on stream write. Measure before trusting PGO on this kind of
+  code.
 
 Second red/blue round (July 2026, after the schema language landed):
 
@@ -287,11 +288,8 @@ rounds until diminishing returns was definitely reached, plus ten more.
 The point was declared after round 9 (rounds 8 and 9 produced no library
 defect); rounds 10-19 were the mandated overtime. Compact record:
 
-- R6 (accepted): bench.cpp had NO schema benchmark and example.cpp no
-  schema example — the flagship numbers rested on scratch harnesses.
-  Both added; bench verifies wire identity vs the stream path before
-  timing and reproduces 524 M pkt/s write (7.8x) / 426 M read (3.5x);
-  README table updated. Re-baseline: five constraint rounds cost zero
+- R6 (accepted): example.cpp had no schema example — added.
+  Re-baseline: five constraint rounds cost zero
   runtime; consumer TU compile unchanged (0.07s); suite TU 3.9->6.4s.
 - R7 (accepted): CMake interface include marked SYSTEM — consumers with
   -Wall -Wextra -Wshadow -Wconversion -Wpedantic -Wold-style-cast now see
@@ -338,16 +336,19 @@ rejected as not worth it. WEAKNESSES.md item 3 rewritten accordingly.
 
 Benchmark epistemology, learned the hard way:
 
-- The classic fixed-width bitpacker benchmark flatters whichever design the
-  compiler can constant-fold: classic write drops from 6,006 to 3,935 MB/s
-  with a random width sequence. bench.cpp now carries both patterns.
+- A fixed-width bitpacker benchmark flatters whichever design the compiler
+  can constant-fold; a random width sequence measures something else
+  entirely. Any bitpacker measurement must carry both patterns.
 - Stream numbers at ~85 cycles/packet resolve **code/data placement luck**:
-  with instruction-identical decode functions, stream read swung between 107
-  and 144 M packets/s across 8-byte layout perturbations (member padding,
-  stack offsets, function alignment). The packet buffers were moved to the
-  heap in bench.cpp to reduce this; residual modern-vs-classic stream read
-  deltas are placement artifacts, not code quality (the decode disassembly
-  is identical and was verified instruction by instruction).
+  with instruction-identical decode functions, stream read swings widely
+  across 8-byte layout perturbations (member padding, stack offsets,
+  function alignment). Heap-allocated packet buffers reduce this; residual
+  modern-vs-classic stream read deltas are placement artifacts, not code
+  quality (the decode disassembly is identical and was verified instruction
+  by instruction).
+- All profiling of this library now lives in the schema repo's bench, the
+  one true bench. This repo ships no benchmark harness and publishes no
+  throughput numbers.
 
 ### Known limits (documented, by design — inherited from classic)
 
@@ -393,9 +394,9 @@ before proposing perf changes.
 ### Open items
 
 - `SmallCopyMaxBytes` (64) is tuned against a single workload.
-- Performance numbers are from one machine (Apple M-series). The CI
-  benchmark step provides x86 numbers but shared runners are noisy —
-  compare trends only.
+- The performance engineering record was measured on one machine (Apple
+  M-series). This repo carries no benchmark harness; all profiling is done
+  in the schema repo's bench.
 - Schemas cover fixed layouts, conditionals and composition; variable-length
   structure (runtime array counts, strings) stays on the streams. An
   array_field/switch_field extension is possible if needed.

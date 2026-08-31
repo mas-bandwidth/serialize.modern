@@ -73,23 +73,6 @@ The zero-overhead property is enforced in CI on GCC, clang and MSVC: a codegen a
 the generated schema functions on every pull request and fails on call instructions, loops,
 indirect branches or instruction-count blowups.
 
-# Performance
-
-Measured on Apple Silicon (Apple clang, Release, medians of interleaved runs) against classic serialize 1.4.3:
-
-| benchmark | classic | serialize.modern |
-|---|---|---|
-| bitpacker write | 5,905 MB/s | 5,962 MB/s |
-| bitpacker read | 8,184 MB/s | 8,138 MB/s |
-| bitpacker write (random widths) | 3,774 MB/s | 3,733 MB/s |
-| bitpacker read (random widths) | 3,652 MB/s | 3,648 MB/s |
-| stream write | 44.3 M packets/s | ~64 M packets/s |
-| stream read | ~135 M packets/s | ~120 M packets/s |
-| schema write | — | ~520 M packets/s |
-| schema read | — | ~430 M packets/s |
-
-The raw bitpacker is at parity — the classic 64 bit scratch, qword flush writer was measured against a fully branchless store-per-write design and kept, because it won on every benchmark. Stream writes are ~45% faster (force-inlined hot core plus an inline fast path for small byte copies). Stream reads compile to instruction-identical code; the residual difference in the table is benchmark code/data placement sensitivity, not the serializer (the same binaries swing ±15% with 8 byte layout perturbations). Schema read and write are radically faster than classical because the read and write codepaths are completely optimized down at compile time: on the benchmark packet that comes to **~12x classic's stream writes and ~3x its stream reads**, reproduced by the shipped [bench.cpp](bench.cpp), which verifies the schema bytes are identical to the stream path before timing.
-
 # Limitations
 
 * Buffer allocations must extend at least 8 bytes past the end of the data for both reading and writing.
@@ -98,7 +81,7 @@ The raw bitpacker is at parity — the classic 64 bit scratch, qword flush write
 # Building
 
 See [BUILDING.md](BUILDING.md) for CMake instructions, consuming the library in your project,
-running the wire compatibility gate against classic serialize, benchmarking and fuzzing.
+running the wire compatibility gate against classic serialize, and fuzzing.
 
 # Feedback
 

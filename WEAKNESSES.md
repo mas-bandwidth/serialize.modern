@@ -45,14 +45,14 @@ someone thought to write (the fuzz harness schemas, plus a reject-parity test th
 bit of a composed packet against a stream twin). Those are rich but fixed. A schema shape nobody
 instantiated in a test has never been fuzzed and never will be until someone writes it down.
 
-## 5. Performance numbers are one machine deep
+## 5. This repo carries no performance measurement
 
-Every published number — the ~45% stream write win over classic, the schema speedups, the
-bitpacker parity — was measured on a single Apple M-series machine. The codegen audit *proves*
-GCC, clang and MSVC all generate call-free straight-line schema code on x86-64 and arm64, but
-proving clean codegen is not the same as benchmarking it: no trustworthy x86 desktop numbers
-exist (CI runners are shared and noisy — trends only). Related: the `small_copy` threshold
-(`SmallCopyMaxBytes = 64`) is tuned against exactly one workload, the benchmark's 17-byte blobs.
+There is no benchmark harness here and no published throughput numbers. All profiling of this
+library is done in the schema repo's bench, which is the one place measurements are defined,
+regenerated and kept honest. The codegen audit *proves* GCC, clang and MSVC all generate
+call-free straight-line schema code on x86-64 and arm64, but proving clean codegen is not the
+same as measuring it. Related: the `small_copy` threshold (`SmallCopyMaxBytes = 64`) is tuned
+against exactly one workload, a 17-byte blob.
 
 ## 6. The buffer contract is unverifiable
 

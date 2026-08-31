@@ -15,10 +15,6 @@ in which **every field offset, shift, mask, byte count and copy length is a comp
 constant**. Reads become independent constant-offset loads the CPU executes in parallel; writes
 become ORs into a handful of registers followed by a few stores.
 
-Measured on Apple Silicon against the stream path: **~3x faster reads and up to ~7x faster
-writes** on a fixed-layout packet (~450 M packets/s in both directions), and **3.9x faster reads**
-on a packet mixing a string, a runtime byte block and a runtime-count array.
-
 Two properties are enforced in CI, not just claimed:
 
 * **Wire compatibility**: a schema produces byte-identical output to the equivalent `serialize_*`
