@@ -11,7 +11,7 @@ else()
     set(SERIALIZE_TOP_LEVEL FALSE)
 endif()
 
-option(SERIALIZE_BUILD_TESTS "Build serialize tests, example and benchmark" ${SERIALIZE_TOP_LEVEL})
+option(SERIALIZE_BUILD_TESTS "Build serialize tests and example" ${SERIALIZE_TOP_LEVEL})
 option(SERIALIZE_INSTALL "Generate serialize install rules" ${SERIALIZE_TOP_LEVEL})
 option(SERIALIZE_FUZZ "Build the libFuzzer harness (requires clang)" OFF)
 
@@ -70,9 +70,7 @@ if(SERIALIZE_BUILD_TESTS)
 
     add_executable(example example.cpp serialize.h)
 
-    add_executable(bench bench.cpp serialize.h)
-
-    foreach(target serialize_test example bench)
+    foreach(target serialize_test example)
         target_link_libraries(${target} PRIVATE serialize)
         target_compile_features(${target} PRIVATE cxx_std_23)
         target_compile_options(${target} PRIVATE ${SERIALIZE_DEV_FLAGS})
